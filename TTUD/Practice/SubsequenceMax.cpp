@@ -29,6 +29,18 @@ int SubSeqMax(vector<int>& array, int left, int right){
     return max(max(wL, wR), wM);
 }
 
+int SubSeqMax_dp(vector<int>& array){
+    vector<int> dp(array.size());
+    dp[0] = array[0];
+    int max_ans = 0;
+    for (int i = 1; i < array.size(); i++){
+        dp[i] = max(dp[i - 1] + array[i], array[i]);
+        max_ans = max(max_ans, dp[i]);
+    }
+       
+    return max_ans;
+}
+
 void printResult(vector<int>& array){
     for (int i : array) cout << i << " ";
     cout << endl;
@@ -40,6 +52,7 @@ int main(){
     // for (int i = 0; i < n; i++){
     //     cin >> array[i];
     // }
-    cout << "result: " << SubSeqMax(array, 0, array.size() - 1);
+    cout << "result1: " << SubSeqMax(array, 0, array.size() - 1) << endl;
+    cout << "result2: " << SubSeqMax_dp(array) << endl;
     return 0;
 }
