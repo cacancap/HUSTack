@@ -5,6 +5,7 @@
 using namespace std;
 
 int LongestIncSubseq(vector<int>& array){
+    int ans = 1;
     vector<int> maxlen_mem(array.size());
     // Initialize values
     for (int i = 0; i < array.size(); i++){
@@ -17,9 +18,6 @@ int LongestIncSubseq(vector<int>& array){
                 maxlen_mem[i] = max(maxlen_mem[i], 1 + maxlen_mem[j]);
             }
         }
-    }
-    int ans = 1;
-    for (int i = 0; i < array.size(); i++){
         ans = max(ans, maxlen_mem[i]);
     }
     return ans;
