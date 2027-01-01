@@ -1,111 +1,110 @@
 #include <iostream>
 #include <unordered_map>
+#include <string>
 #include <sstream>
 using namespace std;
 
-int total_calls = 0;
-
-struct Client{
-    string phoneNumber;
-    int call_made;
-    int call_duration;
-    Client(string p, int c_made, int c_duration): phoneNumber(p), call_made(c_made), call_duration(c_duration){}
+struct PhoneNumberData{
+	int duration_seconds;
+	int count;
 };
 
-struct TimeStampt{
-    int hour;
-    int min;
-    int sec;
-    TimeStampt(int h, int m, int s): hour(h), min(m), sec(s) {}
-};
-
-unordered_map<string, Client*> client_dict; 
-bool allPhoneValid = true;
-
-int getDuration(string endTimeString, string startTimeString){
-    int h1 = (startTimeString[0] - '0') * 10 + (startTimeString[1] - '0');
-    int h2 = (endTimeString[0] - '0') * 10 + (endTimeString[1] - '0');
-    int m1 = (startTimeString[3] - '0') * 10 + (startTimeString[4] - '0');
-    int m2 = (endTimeString[3] - '0') * 10 + (endTimeString[4] - '0');
-    int s1 = (startTimeString[6] - '0') * 10 + (startTimeString[7] - '0');
-    int s2 = (endTimeString[6] - '0') * 10 + (endTimeString[6] - '0');
-    return (h2 - h1) * 3600 + (m2 - m1) * 60 + s2 - s1;
+bool isValidPhoneNumber(string phoneNumber){
+	if (phoneNumber.length() != 10) return false;
+	for (int i = 0; i < 10; i++){
+		if (phoneNumber[i] < '0' || phoneNumber[i] > '9') return false;
+	}
+	return true;
 }
 
-bool validPhoneNumber(string phoneNumber){
-    for (char c : phoneNumber){
-        if (c < '0' || c > '9') return false;
-    }
-    return true;
+int callDuration(string sourceTime, string destTime){
+	int h1, m1, s1, h2, m2, s2;
+	
+	h1 = stoi(sourceTime.substr(0, 2));
+	m1 = stoi(sourceTime.substr(3, 2));
+	s1 = stoi(sourceTime.substr(6, 2));
+	
+	h2 = stoi(destTime.substr(0, 2));
+	m2 = stoi(destTime.substr(3, 2));
+	s2 = stoi(destTime.substr(6, 2));
+	return (h2 - h1) * 3600 + (m2 - m1) * 60 + (s2 - s1);
 }
 
-void add_data(string srcNumber, string dstNumber, int duration){
-    Client* srcClient = nullptr, *dstClient = nullptr;
-    if (client_dict.find(srcNumber) != client_dict.end()){
-        srcClient = client_dict[srcNumber];
-    } else {
-        srcClient = new Client(srcNumber, 0, 0);
-        client_dict.insert({srcNumber, srcClient});
-    }
-    if (client_dict.find(dstNumber) != client_dict.end()){
-        dstClient = client_dict[dstNumber];
-    } else {
-        dstClient = new Client(dstNumber, 0, 0);
-        client_dict.insert({srcNumber, srcClient});
-    }
-
-    srcClient->call_duration += duration;
-    srcClient->call_made += 1;
-    total_calls += 1;
-}
-
-int getCallMade(string srcNumber){
-    if (client_dict.find(srcNumber) != client_dict.end()){
-        return client_dict[srcNumber]->call_made;
-    }
-    return 0;
-}
-
-int getDurationMade(string srcNumber){
-    if (client_dict.find(srcNumber) != client_dict.end()){
-        return client_dict[srcNumber]->call_duration;
-    }
-    return 0;
+void solve(){
+	string line;
+	unordered_map<string, PhoneNumberData> tabulation;
+	bool status = true;
+	int number_total_calls = 0;
+	// Input block 1: data
+	while (getline(cin, line)){
+		if (line == "#") break;
+		
+		stringstream ss(line);
+		string token;
+		ss >> token;
+		if (token != "call"){
+			cout << "error01!" << endl; return;
+		}	
+		
+		string sourcePhone, destPhone;
+		ss >> sourcePhone; ss >> destPhone;
+		
+		if (!isValidPhoneNumber(sourcePhone) || !isValidPhoneNumber(destPhone)){
+			status = false; break;
+		}
+		
+		if (tabulation.find(sourcePhone) != tabulation.end()){
+			tabulation.insert({
+				sourcePhone, PhoneNumberData{0, 0}
+			});
+		}
+		
+		if (tabulation.find(destPhone) != tabulation.end()){
+			tabulation.insert({
+				destPhone, PhoneNumberData{0, 0}
+			});
+		}
+		
+		string date;
+		ss >> date;
+		
+		string sourceTime, destTime;
+		ss >> sourceTime; ss >> destTime;
+		
+		int duration = callDuration(sourceTime, destTime);
+		tabulation[sourcePhone].count += 1; 
+		tabulation[sourcePhone].duration_seconds += duration;
+		number_total_calls += 1;
+	}
+	
+	string query;
+	while (getline(cin, query)){
+		if (query == "#") break;
+		stringstream ss(query);
+		string command;
+		ss >> command; command = command.substr(1, command.length() - 1);
+		if (command == "check_phone_number"){
+			cout << status << endl;
+		} else if (command == "number_calls_from"){
+			string phoneNumber;
+			ss >> phoneNumber;
+			cout << tabulation[phoneNumber].count << endl;
+		} else if (command == "number_total_calls"){
+			cout << number_total_calls << endl;
+		} else if (command == "count_time_calls_from"){
+			string phoneNumber;
+			ss >> phoneNumber;
+			cout << tabulation[phoneNumber].duration_seconds << endl;
+		} else {
+			cout << "Error03!, invalid command: " << command << endl;
+			return;
+		}
+	}
 }
 
 int main(){
-    string line;
-    while (getline(cin, line)){
-        if (line == "#") break;
-        stringstream ss(line);
-        string token;
-        ss >> token;
-        string srcNumber, dstNumber, callDate, startTime, endTime;
-        ss >> srcNumber >> dstNumber >> callDate >> startTime >> endTime;
-        int duration = getDuration(endTime, startTime);
-        add_data(srcNumber, dstNumber, duration);
-        if (!validPhoneNumber(srcNumber) || !validPhoneNumber(dstNumber)){
-            allPhoneValid = false;
-        }
-    }
-    string command;
-    while (getline(cin, command)){
-        if (command == "#") break;
-        stringstream ss(command);
-        string token;
-        ss >> token;
-        if (token == "?check_phone_number"){
-            cout << allPhoneValid << endl;
-        } else if (token == "?number_calls_from"){
-            string srcNumber; ss >> srcNumber;
-            cout << getCallMade(srcNumber) << endl;
-        } else if (token == "?number_total_calls"){
-            cout << total_calls << endl;
-        } else if (token == "?count_time_calls_from"){
-            string srcNumber; ss >> srcNumber;
-            cout << getDurationMade(srcNumber) << endl;
-        }
-    }
-
+    solve();
+	
+	
     return 0;
 }
